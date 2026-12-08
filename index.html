@@ -8,6 +8,15 @@
   
   <link rel="stylesheet" href="css/main.css">
   <link rel="stylesheet" href="css/modals.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
 
@@ -16,7 +25,7 @@
     <div class="brand-container">
       <div class="brand-logo">🏢</div>
       <div class="brand-title">Agent <span>Office</span></div>
-      <div class="brand-tag">v1.0 • Gemini 3.7</div>
+      <div class="brand-tag">v2.0 3D • Gemini 3.7</div>
     </div>
 
     <div class="hud-metrics">
@@ -66,10 +75,27 @@
       </div>
     </aside>
 
-    <!-- Center: Interactive 2D Office Floor & Command Strip -->
+    <!-- Center: Interactive 3D Office Diorama & Command Strip -->
     <section class="office-viewport-container">
       <div class="canvas-wrapper">
-        <canvas id="office-canvas"></canvas>
+        <div id="office-viewport"></div>
+
+        <!-- Floating 3D Layout Editor Banner -->
+        <div class="layout-edit-banner" id="layout-edit-banner" aria-live="polite">
+          🛠️ 3D LAYOUT EDITOR — Drag desks &amp; stations across the floor to reposition
+        </div>
+
+        <!-- Floating 3D Camera & Lighting Toolbar -->
+        <div class="viewport-toolbar" role="toolbar" aria-label="3D Camera and Lighting Controls">
+          <button type="button" class="viewport-pill active" id="btn-cam-iso" title="Isometric 3D View">🎥 Iso</button>
+          <button type="button" class="viewport-pill" id="btn-cam-top" title="Top-Down Tactical View">🗺️ Top</button>
+          <button type="button" class="viewport-pill" id="btn-cam-reset" title="Reset Camera Position">🔄 Reset</button>
+          <span class="viewport-toolbar-divider"></span>
+          <button type="button" class="viewport-pill" id="btn-toggle-theme" title="Toggle Night / Day Lighting">🌙 Night</button>
+        </div>
+
+        <!-- Subtle Orbit Hint -->
+        <div class="viewport-hint">Drag to orbit · Scroll to zoom</div>
       </div>
 
       <!-- Selected Agent Quick Command Strip -->

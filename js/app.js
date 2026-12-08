@@ -1,7 +1,7 @@
 // Agent Office - Main Application Controller
 import { CONFIG } from './config.js';
 import { STARTER_AGENTS, HIREABLE_CANDIDATES, getCustomAgents, saveCustomAgent } from './agents-data.js';
-import { OfficeCanvas } from './office-canvas.js';
+import { Office3DEngine } from './scene/office-3d.js';
 import { TaskSystem } from './task-system.js';
 import { EventsSystem } from './events-system.js';
 import { sound } from './audio.js';
@@ -25,10 +25,21 @@ class AgentOfficeApp {
     this.loadState();
     this.initAgents();
 
-    const canvasEl = document.getElementById('office-canvas');
-    this.canvasEngine = new OfficeCanvas(canvasEl, (agent) => {
-      this.selectAgent(agent);
-    });
+    const viewportEl = document.getElementById('office-viewport');
+    this.canvasEngine = new Office3DEngine(
+      viewportEl,
+      (agent) => {
+        this.selectAgent(agent);
+      },
+      (station) => {
+        if (station.id === 'disco') {
+          this.showNotification(
+            this.canvasEngine.partyMode ? '🪩 Disco Party Mode ON!' : '🪩 Disco Lights Off',
+            this.canvasEngine.partyMode ? 'Prismatic beams activated across the 3D floor!' : 'Back to focused startup lighting.'
+          );
+        }
+      }
+    );
     this.canvasEngine.setAgents(this.agents);
     this.canvasEngine.setPurchasedDecor(this.purchasedDecor);
 
@@ -242,6 +253,9 @@ class AgentOfficeApp {
     this.canvasEngine.fireAgent(agent, (firedAgent) => {
       // Remove from memory
       this.agents = this.agents.filter(a => a.id !== firedAgent.id);
+      if (this.eventsSystem) {
+        this.eventsSystem.agents = this.agents;
+      }
       
       // If custom, remove from storage
       import('./agents-data.js').then(({ removeCustomAgent }) => {
@@ -775,6 +789,7 @@ class AgentOfficeApp {
 
     // Layout Editor Toggle
     const layoutBtn = document.getElementById('btn-toggle-layout');
+    const layoutBanner = document.getElementById('layout-edit-banner');
     if (layoutBtn) {
       layoutBtn.addEventListener('click', () => {
         sound.playClick();
@@ -782,12 +797,52 @@ class AgentOfficeApp {
         this.canvasEngine.setEditLayoutMode(isEditing);
         layoutBtn.className = `btn ${isEditing ? 'btn-success' : 'btn-secondary'} btn-sm`;
         layoutBtn.innerHTML = isEditing ? '💾 Done Editing Layout' : '🛠️ Edit Layout';
+        if (layoutBanner) {
+          layoutBanner.classList.toggle('visible', isEditing);
+        }
         this.showNotification(
           isEditing ? '🛠️ Layout Edit Mode ON' : '💾 Layout Saved!',
-          isEditing ? 'Click and drag any desk or station to reposition it.' : 'New office layout saved to memory.'
+          isEditing ? 'Click and drag any 3D desk or station to reposition it.' : 'New office layout saved to memory.'
         );
       });
     }
+
+    // 3D Camera & Lighting Toolbar Controls
+    const camIsoBtn = document.getElementById('btn-cam-iso');
+    const camTopBtn = document.getElementById('btn-cam-top');
+    const camResetBtn = document.getElementById('btn-cam-reset');
+    const themeBtn = document.getElementById('btn-toggle-theme');
+
+    const setActiveCamPill = (activeBtn) => {
+      [camIsoBtn, camTopBtn].forEach((b) => {
+        if (b) b.classList.toggle('active', b === activeBtn);
+      });
+    };
+
+    camIsoBtn?.addEventListener('click', () => {
+      sound.playClick();
+      this.canvasEngine.setCameraPreset('iso');
+      setActiveCamPill(camIsoBtn);
+    });
+
+    camTopBtn?.addEventListener('click', () => {
+      sound.playClick();
+      this.canvasEngine.setCameraPreset('top');
+      setActiveCamPill(camTopBtn);
+    });
+
+    camResetBtn?.addEventListener('click', () => {
+      sound.playClick();
+      this.canvasEngine.setCameraPreset('reset');
+      setActiveCamPill(camIsoBtn);
+    });
+
+    themeBtn?.addEventListener('click', () => {
+      sound.playClick();
+      const nextTheme = this.canvasEngine.toggleTheme();
+      themeBtn.textContent = nextTheme === 'day' ? '☀️ Day' : '🌙 Night';
+      themeBtn.classList.toggle('active', nextTheme === 'day');
+    });
 
     // Fire Agent Button in Command Strip
     document.getElementById('btn-fire-selected')?.addEventListener('click', () => {
